@@ -30,3 +30,6 @@ GO-2026-5932
 GO-2025-4193
 GO-2026-4311
 GO-2026-5853
+
+# github.com/gorilla/websocket unused
+GO-2026-6278
