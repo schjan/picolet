@@ -1631,8 +1631,8 @@ A guided path from a running Host to its first decrypted value; the sections aft
 1. **Generate the Host's identity** outside the Host's account, into its `--secrets-dir` directory:
 
    ```console
-   $ age-keygen -o /root/fleet-secrets/srv-1/age-identity   # or age-keygen -pq for a hybrid post-quantum key
-   Public key: age1…
+   $ age-keygen -o /root/fleet-secrets/srv-1/age-identity   # age v1.4+; on older versions add -pq
+   Public key: age1pq1…
    ```
 
 2. **Deliver it** with `bootstrap machine`. The new credential file restarts the Agent; it does not use the identity yet, since its config has no `sops:` block:
@@ -1648,7 +1648,7 @@ A guided path from a running Host to its first decrypted value; the sections aft
 
    ```yaml
    age_recipients:
-     - age1…   # the public key from step 1
+     - age1pq1…   # the public key from step 1
    ```
 
    The reference Agent config now renders a `sops:` block for `srv-1`; the Agent applies it and restarts itself to load the identity (as that user: `journalctl --user -fu picolet.service`):
@@ -1666,14 +1666,14 @@ A guided path from a running Host to its first decrypted value; the sections aft
    # operators.yml
    me:
      age_recipients:
-       - age1…me
+       - age1pq1…me
    ```
 
    ```yaml
    # .sops.yaml
    creation_rules:
      - path_regex: ^secrets/app\.sops\.yaml$
-       age: age1…srv-1, age1…me
+       age: age1pq1…srv-1, age1pq1…me
    ```
 
    ```console
@@ -1765,17 +1765,17 @@ hostname: srv-1
 machine: srv-1
 user: app
 age_recipients:
-  - age1…   # X25519, from `age-keygen`; or a hybrid post-quantum age1pq1… key
+  - age1pq1…   # hybrid post-quantum, from `age-keygen` (age v1.4+; `age-keygen -pq` before)
 ```
 
-Only X25519 (`age1…`) and hybrid post-quantum (`age1pq1…`) recipients are accepted; SSH, plugin, PGP and KMS keys are not. `validate` uses `age_recipients:` to check every ref of the Host (see [Validation](#validation)); templates see it as `.Host.AgeRecipients` (the reference Agent config emits its `sops:` block only when it is non-empty); the Agent itself uses it only for its drift warning. Generate the identity off the Host (`age-keygen -o age-identity`, or `age-keygen -pq` for a hybrid key), put the file at `<secrets-dir>/<hostname>/age-identity` and run `bootstrap machine` (see [Bootstrapping a Machine](#3-bootstrapping-a-machine)); a `bootstrap:` entry such as `age-identity: op://…` works too, but a `sops://` ref never does. Encrypt each file to its consuming Hosts and the Operators through a creation rule in the Fleet-root `.sops.yaml`:
+Only hybrid post-quantum (`age1pq1…`) recipients and identities (`AGE-SECRET-KEY-PQ-1…`) are accepted; legacy X25519 (`age1…`, which is not post-quantum), SSH, plugin, PGP and KMS keys are not, and a SOPS file encrypted to one fails `validate`. `validate` uses `age_recipients:` to check every ref of the Host (see [Validation](#validation)); templates see it as `.Host.AgeRecipients` (the reference Agent config emits its `sops:` block only when it is non-empty); the Agent itself uses it only for its drift warning. Generate the identity off the Host (`age-keygen -o age-identity` with age v1.4+, `age-keygen -pq -o age-identity` before), put the file at `<secrets-dir>/<hostname>/age-identity` and run `bootstrap machine` (see [Bootstrapping a Machine](#3-bootstrapping-a-machine)); a `bootstrap:` entry such as `age-identity: op://…` works too, but a `sops://` ref never does. Encrypt each file to its consuming Hosts and the Operators through a creation rule in the Fleet-root `.sops.yaml`:
 
 ```yaml
 # .sops.yaml
 creation_rules:
   - path_regex: ^hosts/srv-1/
     age: >-
-      age1…srv-1, age1…operator, age1…operator-backup
+      age1pq1…srv-1, age1pq1…operator, age1pq1…operator-backup
 ```
 
 **Rotating an identity** needs no downtime, because the identity file may hold several identities and either key passes the checks:
@@ -1793,9 +1793,9 @@ The optional Fleet-root `operators.yml` declares the Operators: people, and thei
 # operators.yml
 operator-1:
   age_recipients:
-    - age1…
+    - age1pq1…
     # Backup key, kept offline.
-    - age1…
+    - age1pq1…
 ```
 
 Only `validate` reads it (strictly), so adopting it needs no Agent upgrade. A Recipient declared by an Operator and by a Host is an error (*a Recipient belongs to an Operator or to Hosts, never both*); two Hosts may share one. Without `operators.yml`, every Recipient of a file must belong to a Host that consumes it.

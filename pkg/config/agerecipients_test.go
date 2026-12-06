@@ -14,10 +14,10 @@ import (
 
 func TestLoadAllParsesAgeRecipients(t *testing.T) {
 	t.Parallel()
-	x25519 := testsops.Recipient(t, "srv-1")
+	upper := testsops.Recipient(t, "srv-1")
 	hybrid := testsops.Recipient(t, "srv-pq")
 	fsys := topologyFleet(agentPorts, map[string]string{
-		"srv-1": "hostname: srv-1\nrole: node\nage_recipients:\n  - " + strings.ToUpper(x25519) + "\n  - " + hybrid + "\n",
+		"srv-1": "hostname: srv-1\nrole: node\nage_recipients:\n  - " + strings.ToUpper(upper) + "\n  - " + hybrid + "\n",
 		"srv-2": "hostname: srv-2\nrole: node\nuser: pi\n",
 	})
 
@@ -26,7 +26,7 @@ func TestLoadAllParsesAgeRecipients(t *testing.T) {
 
 	got := cfg.Hosts["srv-1"].AgeRecipients
 	require.Len(t, got, 2)
-	assert.Equal(t, x25519, got[0].String(), "recipients are kept in canonical (lowercase) form")
+	assert.Equal(t, upper, got[0].String(), "recipients are kept in canonical (lowercase) form")
 	assert.Equal(t, hybrid, got[1].String())
 	assert.Empty(t, cfg.Hosts["srv-2"].AgeRecipients, "age_recipients: is optional")
 }
@@ -47,7 +47,8 @@ func TestLoadAllMalformedAgeRecipients(t *testing.T) {
 		wantPrefix         string   // follows "host srv-1: " in strict errors
 		want               []string // further fragments of the error
 	}{
-		{name: "malformed", entry: "age1notakey", wantPrefix: "age_recipients[1]: ", want: []string{"is not an age recipient"}},
+		{name: "malformed", entry: "age1notakey", wantPrefix: "age_recipients[1]: ", want: []string{"is not a hybrid post-quantum age recipient"}},
+		{name: "legacy X25519", entry: "age1eed9cxu2y3xx2s3syz95sanhy3xuajtpmjsnz63skgwl9yvw0g5su77pfq", wantPrefix: "age_recipients[1]: ", want: []string{"legacy X25519 recipients are not post-quantum"}},
 		{name: "SSH", entry: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl", wantPrefix: "age_recipients[1]: ", want: []string{"SSH recipients are not supported"}},
 		{name: "plugin", entry: "age1yubikey1qwt50d05nh5vutpdzmlg5wn80xq5negm4uj9ghv0snvdd3yysf5yw3rhl3t", wantPrefix: "age_recipients[1]: ", want: []string{"plugin recipients are not supported"}},
 		{name: "map", value: "\n  srv: age1x\n", wantPrefix: "age_recipients: must be a list of age recipients"},

@@ -20,13 +20,12 @@ func TestParseIdentitiesRecipients(t *testing.T) {
 		got = append(got, r.String())
 	}
 	require.Equal(t, []string{testsops.Recipient(t, "srv-1"), testsops.Recipient(t, "srv-pq")}, got)
-	require.Equal(t, sops.RecipientHybrid, ids.Recipients()[1].Type())
 }
 
 func TestParseIdentitiesRejects(t *testing.T) {
 	t.Parallel()
 	key := testsops.IdentityFile(t, "srv-1")
-	_, secretPart, ok := strings.Cut(string(key), "AGE-SECRET-KEY-1")
+	_, secretPart, ok := strings.Cut(string(key), "AGE-SECRET-KEY-PQ-1")
 	require.True(t, ok)
 	secretPart = strings.TrimSpace(secretPart)
 
@@ -47,12 +46,18 @@ func TestParseIdentitiesRejects(t *testing.T) {
 			want: sops.ErrBadIdentity, contains: "SSH",
 		},
 		{
+			// Legacy keys are refused, not merely unused: the Agent fails
+			// its startup check instead of decrypting with them.
+			name: "legacy X25519 identity", data: zeroIdentity + "\n",
+			want: sops.ErrBadIdentity, contains: "legacy X25519 identities are not post-quantum",
+		},
+		{
 			name: "a recipient instead of an identity", data: testsops.Recipient(t, "srv-1") + "\n",
 			want: sops.ErrBadIdentity, contains: "line 1",
 		},
 		{
 			// A corrupted key must not be echoed.
-			name: "malformed key after a good one", data: string(key) + "AGE-SECRET-KEY-1" + secretPart[:20] + "\n",
+			name: "malformed key after a good one", data: string(key) + "AGE-SECRET-KEY-PQ-1" + secretPart[:20] + "\n",
 			want: sops.ErrBadIdentity, contains: "line 5",
 		},
 	}

@@ -13,9 +13,9 @@ import (
 )
 
 // TEST-ONLY public keys of the picolet fixture corpus (testdata/sops).
-const (
-	srv1Recipient = "age1eed9cxu2y3xx2s3syz95sanhy3xuajtpmjsnz63skgwl9yvw0g5su77pfq"
-	srv3Recipient = "age1pre96p2krmjun420xp2jtzgzyryr3gvvvzqvqj439nzvcrjx953sj5vmaa"
+var (
+	srv1Recipient = testsops.RecipientOf("srv-1")
+	srv3Recipient = testsops.RecipientOf("srv-3")
 )
 
 const identityDriftWarning = "the Agent's age identities match none of its Host's age_recipients"

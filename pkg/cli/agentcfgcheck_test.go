@@ -117,7 +117,7 @@ func TestAgentConfigCheckNeverPrintsIdentityContent(t *testing.T) {
 	assert.NotContains(t, out.String(), secretKey(t, "srv-1"))
 }
 
-// A malformed AGE-SECRET-KEY line is reported without quoting it: age's own
+// A malformed AGE-SECRET-KEY-PQ-1 line is reported without quoting it: age's own
 // parse error would.
 func TestAgentConfigCheckNeverPrintsMalformedIdentity(t *testing.T) {
 	t.Parallel()
@@ -131,7 +131,7 @@ func TestAgentConfigCheckNeverPrintsMalformedIdentity(t *testing.T) {
 	var out bytes.Buffer
 	require.Error(t, runAgentConfigCheck(&out, cfg))
 	assert.Contains(t, out.String(), "sops.age_identity_path ("+identity+")")
-	assert.NotContains(t, out.String(), truncated[len("AGE-SECRET-KEY-1"):])
+	assert.NotContains(t, out.String(), truncated[len("AGE-SECRET-KEY-PQ-1"):])
 }
 
 // A credential file inside protonpass.session_dir is named twice.

@@ -8,52 +8,46 @@ import (
 	"filippo.io/age"
 )
 
-// RecipientType is the kind of an age recipient picolet accepts.
-type RecipientType string
-
-const (
-	// RecipientX25519 is a native age X25519 recipient (age1…).
-	RecipientX25519 RecipientType = "X25519"
-	// RecipientHybrid is an age hybrid post-quantum recipient (age1pq1…).
-	RecipientHybrid RecipientType = "hybrid"
-)
-
-// ErrUnsupportedRecipient is returned (wrapped) for a string that is not an
-// X25519 or hybrid post-quantum age recipient.
+// ErrUnsupportedRecipient is returned (wrapped) for a string that is not a
+// hybrid post-quantum age recipient.
 var ErrUnsupportedRecipient = errors.New("unsupported age recipient")
 
-// Recipient is a parsed age recipient in canonical form. Two Recipients are
-// equal (==) exactly when they name the same public key, so comparisons never
-// depend on how a label was spelled.
+// pqHint names how to get the only age key type picolet accepts.
+const pqHint = "use a hybrid post-quantum key (age1pq1…; `age-keygen` generates one by default since age v1.4, `age-keygen -pq` before)"
+
+// Recipient is a parsed hybrid post-quantum age recipient in canonical form.
+// Two Recipients are equal (==) exactly when they name the same public key,
+// so comparisons never depend on how a label was spelled.
 type Recipient struct {
 	canonical string
-	typ       RecipientType
 }
 
-// ParseRecipient parses an age public key. X25519 (age1…) and hybrid
-// post-quantum (age1pq1…) recipients are accepted; SSH and plugin
+// x25519RecipientLen is the length of a legacy X25519 recipient: "age1" and
+// 58 Bech32 characters (a 32-byte key and the checksum).
+const x25519RecipientLen = 62
+
+// ParseRecipient parses an age public key. Only hybrid post-quantum
+// (age1pq1…) recipients are accepted; legacy X25519 (age1…), SSH and plugin
 // recipients are rejected. The input is not trimmed.
 func ParseRecipient(s string) (Recipient, error) {
 	lower := strings.ToLower(s)
 	switch {
 	case strings.HasPrefix(s, "ssh-"):
-		return Recipient{}, fmt.Errorf("%w: SSH recipients are not supported, use an X25519 (age1…) or hybrid post-quantum (age1pq1…) key", ErrUnsupportedRecipient)
+		return Recipient{}, fmt.Errorf("%w: SSH recipients are not supported, %s", ErrUnsupportedRecipient, pqHint)
 	case strings.HasPrefix(lower, "age1pq1"):
 		r, err := age.ParseHybridRecipient(lower)
 		if err != nil {
 			return Recipient{}, notARecipient(s)
 		}
-		return Recipient{canonical: r.String(), typ: RecipientHybrid}, nil
+		return Recipient{canonical: r.String()}, nil
 	case strings.HasPrefix(lower, "age1") && strings.Contains(lower[len("age1"):], "1"):
 		// Bech32 data never contains '1': a second separator means a plugin
 		// HRP (age1<plugin>1…).
-		return Recipient{}, fmt.Errorf("%w: plugin recipients are not supported, use an X25519 (age1…) or hybrid post-quantum (age1pq1…) key", ErrUnsupportedRecipient)
+		return Recipient{}, fmt.Errorf("%w: plugin recipients are not supported, %s", ErrUnsupportedRecipient, pqHint)
+	case strings.HasPrefix(lower, "age1") && len(lower) == x25519RecipientLen:
+		return Recipient{}, fmt.Errorf("%w: legacy X25519 recipients are not post-quantum and not supported, %s", ErrUnsupportedRecipient, pqHint)
 	}
-	r, err := age.ParseX25519Recipient(lower)
-	if err != nil {
-		return Recipient{}, notARecipient(s)
-	}
-	return Recipient{canonical: r.String(), typ: RecipientX25519}, nil
+	return Recipient{}, notARecipient(s)
 }
 
 // ageIdentityPrefix starts an age identity (secret key), in any case.
@@ -84,7 +78,7 @@ func notARecipient(s string) error {
 	if len(shown) > maxShown {
 		shown = shown[:maxShown] + "…"
 	}
-	return fmt.Errorf("%w: %q is not an age recipient (want age1… or age1pq1…)", ErrUnsupportedRecipient, shown)
+	return fmt.Errorf("%w: %q is not a hybrid post-quantum age recipient (want age1pq1…)", ErrUnsupportedRecipient, shown)
 }
 
 // String returns the canonical (lowercase Bech32) form.
@@ -102,9 +96,6 @@ func RecipientStrings(rs []Recipient) []string {
 	}
 	return out
 }
-
-// Type returns the recipient's kind.
-func (r Recipient) Type() RecipientType { return r.typ }
 
 // MarshalText implements encoding.TextMarshaler with the canonical form.
 func (r Recipient) MarshalText() ([]byte, error) { return []byte(r.canonical), nil }
