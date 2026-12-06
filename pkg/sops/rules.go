@@ -223,8 +223,8 @@ func ruleGroups(conf *config.Config) [][]string {
 }
 
 // label returns a recipient's comparison label: the canonical form when it
-// parses, the (redacted) label as written otherwise (SSH, plugin), as the
-// file's are.
+// parses, the (redacted) label as written otherwise (legacy X25519, SSH,
+// plugin, malformed), as the file's are.
 func label(key string) string {
 	if r, err := ParseRecipient(key); err == nil {
 		return r.String()

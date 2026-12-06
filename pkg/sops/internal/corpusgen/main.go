@@ -66,7 +66,7 @@ var encryptions = []encryption{
 			"      - age: [{srv-2}]\n" +
 			"      - age: [{srv-pq}]",
 	},
-	// Hybrid post-quantum next to X25519.
+	// A second hybrid post-quantum file with two recipients.
 	{out: "pq.sops.yaml", plain: "values.yaml", rule: "age: {srv-pq},{srv-1}"},
 	// Bases for scripted edits below (kept in the corpus, too).
 	{out: "base-tamper.sops.yaml", plain: "values.yaml", rule: "age: {srv-1},{srv-2}"},

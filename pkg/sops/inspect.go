@@ -87,8 +87,9 @@ type File struct {
 type KeyGroup struct {
 	// Age holds the group's age recipients in canonical form, in file order.
 	Age []Recipient `json:"age,omitempty"`
-	// UnsupportedAge holds age recipient labels that are not X25519 or hybrid
-	// post-quantum keys (SSH, plugin, malformed), as written; an age identity
+	// UnsupportedAge holds age recipient labels that are not hybrid
+	// post-quantum keys (legacy X25519, SSH, plugin, malformed), as
+	// written; an age identity
 	// (secret key) is redacted to "AGE-SECRET-KEY-<redacted>".
 	UnsupportedAge []string `json:"unsupported_age,omitempty"`
 	// Other holds the key type of every non-age master key ("kms", "pgp",

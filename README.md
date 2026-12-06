@@ -1631,8 +1631,8 @@ A guided path from a running Host to its first decrypted value; the sections aft
 1. **Generate the Host's identity** outside the Host's account, into its `--secrets-dir` directory:
 
    ```console
-   $ age-keygen -o /root/fleet-secrets/srv-1/age-identity   # or age-keygen -pq for a hybrid post-quantum key
-   Public key: age1…
+   $ age-keygen -o /root/fleet-secrets/srv-1/age-identity   # age v1.4+; on older versions add -pq
+   Public key: age1pq1…
    ```
 
 2. **Deliver it** with `bootstrap machine`. The new credential file restarts the Agent; it does not use the identity yet, since its config has no `sops:` block:
@@ -1648,7 +1648,7 @@ A guided path from a running Host to its first decrypted value; the sections aft
 
    ```yaml
    age_recipients:
-     - age1…   # the public key from step 1
+     - age1pq1…   # the public key from step 1
    ```
 
    The reference Agent config now renders a `sops:` block for `srv-1`; the Agent applies it and restarts itself to load the identity (as that user: `journalctl --user -fu picolet.service`):
@@ -1666,14 +1666,14 @@ A guided path from a running Host to its first decrypted value; the sections aft
    # operators.yml
    me:
      age_recipients:
-       - age1…me
+       - age1pq1…me
    ```
 
    ```yaml
    # .sops.yaml
    creation_rules:
      - path_regex: ^secrets/app\.sops\.yaml$
-       age: age1…srv-1, age1…me
+       age: age1pq1…srv-1, age1pq1…me
    ```
 
    ```console
@@ -1731,7 +1731,7 @@ sops:
   age_identity_path: /etc/picolet/secrets/age-identity  # required inside the block
 ```
 
-The file holds one or more `AGE-SECRET-KEY-…` lines (two during a rotation). Deliver it like any other Bootstrap credential (the `--secrets-dir` file `age-identity`, or a `bootstrap:` entry). A missing, unreadable or unparsable file, or one holding no identity, stops the Agent at startup; a file readable by group or others logs a warning. The identity is an Agent credential: `readSecretFile` and `secrets:` refuse it, and the Agent refuses to apply a Fleet-rendered config of its own whose identity file is missing. Each file is decrypted at most once per reconciliation; a decrypt failure (not a recipient, edited outside sops) fails the reconciliation like any other error, and decrypted values are removed from error text before it reaches logs, dashboard events, MQTT or GitHub deployment statuses, and the dashboard shows no content hash for a file whose render used a SOPS value. A reconciliation that decrypted at least one SOPS file counts as a sync in `picolet_secret_sync_total{provider="sops"}` and `picolet_secret_last_sync_timestamp{provider="sops"}`. `picolet dry-run --config` decrypts the same way, so an unchanged SOPS-backed file shows no change. Without `--config`, `dry-run` is keyless like `resolve`: an update of a file whose render used a SOPS value shows as `update (unverified: SOPS values not decrypted)`, since its `<sops-secret>` placeholders can't be compared with what the Agent applied. `picolet apply --config` does not decrypt: a Fleet with `sops://` refs fails it, even with a `sops:` block; let the Agent apply that Fleet.
+The file holds one or more hybrid post-quantum `AGE-SECRET-KEY-PQ-1…` lines (two during a rotation). Deliver it like any other Bootstrap credential (the `--secrets-dir` file `age-identity`, or a `bootstrap:` entry). A missing, unreadable or unparsable file, or one holding no identity, stops the Agent at startup; a file readable by group or others logs a warning. The identity is an Agent credential: `readSecretFile` and `secrets:` refuse it, and the Agent refuses to apply a Fleet-rendered config of its own whose identity file is missing. Each file is decrypted at most once per reconciliation; a decrypt failure (not a recipient, edited outside sops) fails the reconciliation like any other error, and decrypted values are removed from error text before it reaches logs, dashboard events, MQTT or GitHub deployment statuses, and the dashboard shows no content hash for a file whose render used a SOPS value. A reconciliation that decrypted at least one SOPS file counts as a sync in `picolet_secret_sync_total{provider="sops"}` and `picolet_secret_last_sync_timestamp{provider="sops"}`. `picolet dry-run --config` decrypts the same way, so an unchanged SOPS-backed file shows no change. Without `--config`, `dry-run` is keyless like `resolve`: an update of a file whose render used a SOPS value shows as `update (unverified: SOPS values not decrypted)`, since its `<sops-secret>` placeholders can't be compared with what the Agent applied. `picolet apply --config` does not decrypt: a Fleet with `sops://` refs fails it, even with a `sops:` block; let the Agent apply that Fleet.
 
 The reference Agent config templates (the `picolet` and `picolet-system` bundles in `deploy/fleet-repo`) emit this block only for a Host whose `host.yml` declares `age_recipients:`. So deliver `age-identity` and run `bootstrap machine` before you push `age_recipients:`; if the identity isn't there yet, the Agent refuses the new config, fails that reconciliation and keeps running on its old config. When none of the Agent's identities is among its Host's `age_recipients:` but every decrypt succeeds, the Agent logs a warning on each reconciliation that decrypts SOPS files, naming both sets of public keys. Nothing fails.
 
@@ -1765,17 +1765,17 @@ hostname: srv-1
 machine: srv-1
 user: app
 age_recipients:
-  - age1…   # X25519, from `age-keygen`; or a hybrid post-quantum age1pq1… key
+  - age1pq1…   # hybrid post-quantum, from `age-keygen` (age v1.4+; `age-keygen -pq` before)
 ```
 
-Only X25519 (`age1…`) and hybrid post-quantum (`age1pq1…`) recipients are accepted; SSH, plugin, PGP and KMS keys are not. `validate` uses `age_recipients:` to check every ref of the Host (see [Validation](#validation)); templates see it as `.Host.AgeRecipients` (the reference Agent config emits its `sops:` block only when it is non-empty); the Agent itself uses it only for its drift warning. Generate the identity off the Host (`age-keygen -o age-identity`, or `age-keygen -pq` for a hybrid key), put the file at `<secrets-dir>/<hostname>/age-identity` and run `bootstrap machine` (see [Bootstrapping a Machine](#3-bootstrapping-a-machine)); a `bootstrap:` entry such as `age-identity: op://…` works too, but a `sops://` ref never does. Encrypt each file to its consuming Hosts and the Operators through a creation rule in the Fleet-root `.sops.yaml`:
+Only hybrid post-quantum (`age1pq1…`) recipients and identities (`AGE-SECRET-KEY-PQ-1…`) are accepted; legacy X25519 (`age1…`, which is not post-quantum), SSH and plugin age recipients are not, and a SOPS file with an age stanza of one of those types fails `validate`. Non-age master keys (PGP, KMS, …) in a SOPS file are ignored: picolet never decrypts with them, and `validate` does not check them. `validate` uses `age_recipients:` to check every ref of the Host (see [Validation](#validation)); templates see it as `.Host.AgeRecipients` (the reference Agent config emits its `sops:` block only when it is non-empty); the Agent itself uses it only for its drift warning. Generate the identity off the Host (`age-keygen -o age-identity` with age v1.4+, `age-keygen -pq -o age-identity` before), put the file at `<secrets-dir>/<hostname>/age-identity` and run `bootstrap machine` (see [Bootstrapping a Machine](#3-bootstrapping-a-machine)); a `bootstrap:` entry such as `age-identity: op://…` works too, but a `sops://` ref never does. Encrypt each file to its consuming Hosts and the Operators through a creation rule in the Fleet-root `.sops.yaml`:
 
 ```yaml
 # .sops.yaml
 creation_rules:
   - path_regex: ^hosts/srv-1/
     age: >-
-      age1…srv-1, age1…operator, age1…operator-backup
+      age1pq1…srv-1, age1pq1…operator, age1pq1…operator-backup
 ```
 
 **Rotating an identity** needs no downtime, because the identity file may hold several identities and either key passes the checks:
@@ -1793,9 +1793,9 @@ The optional Fleet-root `operators.yml` declares the Operators: people, and thei
 # operators.yml
 operator-1:
   age_recipients:
-    - age1…
+    - age1pq1…
     # Backup key, kept offline.
-    - age1…
+    - age1pq1…
 ```
 
 Only `validate` reads it (strictly), so adopting it needs no Agent upgrade. A Recipient declared by an Operator and by a Host is an error (*a Recipient belongs to an Operator or to Hosts, never both*); two Hosts may share one. Without `operators.yml`, every Recipient of a file must belong to a Host that consumes it.
