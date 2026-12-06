@@ -39,15 +39,14 @@ type Identities struct {
 
 const (
 	agePluginIdentityPrefix = "AGE-PLUGIN-"
-	ageHybridIdentityPrefix = "AGE-SECRET-KEY-PQ-1"
-	// pqIdentityHint names how to get the only identity type picolet reads.
-	pqIdentityHint = "use a hybrid post-quantum age key (AGE-SECRET-KEY-PQ-1…; `age-keygen` generates one by default since age v1.4, `age-keygen -pq` before)"
+	ageHybridIdentityPrefix = ageIdentityPrefix + "PQ-1"
+	ageX25519IdentityPrefix = ageIdentityPrefix + "1"
 )
 
 // ParseIdentities parses an age identity file: one AGE-SECRET-KEY-PQ-1… per
 // line, blank lines and '#' comments ignored. Legacy X25519, plugin and SSH
-// identities are rejected; a file with no identity is ErrNoIdentity. Errors never quote the
-// file's content.
+// identities are rejected; a file with no identity is ErrNoIdentity. Errors
+// never quote the file's content.
 func ParseIdentities(data []byte) (*Identities, error) {
 	var set Identities
 	for i, line := range strings.Split(string(data), "\n") {
@@ -60,7 +59,7 @@ func ParseIdentities(data []byte) (*Identities, error) {
 		}
 	}
 	if len(set.ids) == 0 {
-		return nil, fmt.Errorf("%w: the identity file holds no AGE-SECRET-KEY-PQ-1… line", ErrNoIdentity)
+		return nil, fmt.Errorf("%w: the identity file holds no %s… line", ErrNoIdentity, ageHybridIdentityPrefix)
 	}
 	return &set, nil
 }
@@ -70,24 +69,31 @@ func (s *Identities) add(line string) error {
 	upper := strings.ToUpper(line)
 	switch {
 	case strings.HasPrefix(upper, agePluginIdentityPrefix):
-		return errors.New("plugin identities are not supported, " + pqIdentityHint)
+		return unsupportedIdentity("plugin identities are not supported")
 	case strings.HasPrefix(line, "-----BEGIN"), strings.HasPrefix(line, "ssh-"):
-		return errors.New("SSH keys are not supported, " + pqIdentityHint)
+		return unsupportedIdentity("SSH keys are not supported")
 	case strings.HasPrefix(upper, ageHybridIdentityPrefix):
 		id, err := age.ParseHybridIdentity(upper)
 		if err != nil {
 			return errors.New("malformed hybrid post-quantum age identity")
 		}
-		s.addIdentity(id, Recipient{canonical: id.Recipient().String()})
+		s.addIdentity(id)
 		return nil
-	case strings.HasPrefix(upper, ageIdentityPrefix):
-		return errors.New("legacy X25519 identities are not post-quantum and not supported, " + pqIdentityHint)
+	case strings.HasPrefix(upper, ageX25519IdentityPrefix):
+		return unsupportedIdentity("legacy X25519 identities are not post-quantum and not supported")
 	}
-	return errors.New("not an age identity (want AGE-SECRET-KEY-PQ-1…)")
+	return fmt.Errorf("not an age identity (want %s…)", ageHybridIdentityPrefix)
 }
 
-func (s *Identities) addIdentity(id age.Identity, r Recipient) {
+// unsupportedIdentity is the error for an identity line of an unsupported
+// kind, naming the key type to use instead.
+func unsupportedIdentity(reason string) error {
+	return fmt.Errorf("%s; use a hybrid post-quantum age key (%s…; %s)", reason, ageHybridIdentityPrefix, keygenHint)
+}
+
+func (s *Identities) addIdentity(id *age.HybridIdentity) {
 	s.ids = append(s.ids, id)
+	r := Recipient{canonical: id.Recipient().String()}
 	if !slices.Contains(s.recipients, r) {
 		s.recipients = append(s.recipients, r)
 	}

@@ -56,7 +56,7 @@ type ProtonPassConfig struct {
 }
 
 // SopsConfig enables decryption of sops:// refs. AgeIdentityPath names the
-// file holding the Host's age identities (one or more AGE-SECRET-KEY-…
+// file holding the Host's age identities (one or more AGE-SECRET-KEY-PQ-1…
 // lines, so a rotation can carry two); there is no default path, no inline
 // key and no environment fallback.
 type SopsConfig struct {

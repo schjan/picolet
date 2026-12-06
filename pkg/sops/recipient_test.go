@@ -17,24 +17,10 @@ var (
 	srv2 = testsops.RecipientOf("srv-2")
 )
 
-// legacyX25519 is a well-formed X25519 recipient (the corpus's srv-1 before
-// it moved to a post-quantum key), which picolet refuses.
-const legacyX25519 = "age1eed9cxu2y3xx2s3syz95sanhy3xuajtpmjsnz63skgwl9yvw0g5su77pfq"
-
-func TestParseRecipientAcceptsHybridPostQuantum(t *testing.T) {
-	t.Parallel()
-
-	pq := testsops.Recipient(t, "srv-pq")
-	require.True(t, strings.HasPrefix(pq, "age1pq1"))
-
-	r, err := sops.ParseRecipient(pq)
-	require.NoError(t, err)
-	assert.Equal(t, pq, r.String())
-}
-
 func TestParseRecipientCanonicalFormCompares(t *testing.T) {
 	t.Parallel()
 
+	require.True(t, strings.HasPrefix(srv1, "age1pq1"), "the corpus keys are hybrid post-quantum")
 	lower, err := sops.ParseRecipient(srv1)
 	require.NoError(t, err)
 	upper, err := sops.ParseRecipient(strings.ToUpper(srv1))
@@ -67,11 +53,11 @@ func TestParseRecipientRejects(t *testing.T) {
 			want: "plugin recipients are not supported",
 		},
 		"legacy X25519": {
-			in:   legacyX25519,
+			in:   testsops.LegacyX25519Recipient,
 			want: "legacy X25519 recipients are not post-quantum",
 		},
 		"legacy X25519, upper case": {
-			in:   strings.ToUpper(legacyX25519),
+			in:   strings.ToUpper(testsops.LegacyX25519Recipient),
 			want: "legacy X25519 recipients are not post-quantum",
 		},
 		"identity instead of recipient": {

@@ -61,11 +61,13 @@ func (a *audience) check(path string, f *sops.File) []error {
 			if a.operators[r] || a.readsFile(r, readers) {
 				continue
 			}
-			errs = append(errs, audienceError(path, r.String(), a.hostOwners[r], len(readers) == 0))
+			errs = append(errs, audienceError(path, r.String(), ownerOf(a.hostOwners[r]), notReaderReason(len(readers) == 0)))
 		}
-		// Labels no Host or Operator can declare (SSH, plugin, malformed).
+		// Labels no Host or Operator can declare (legacy X25519, SSH, plugin,
+		// malformed): the parser's error says why.
 		for _, label := range g.UnsupportedAge {
-			errs = append(errs, audienceError(path, label, nil, len(readers) == 0))
+			_, err := sops.ParseRecipient(label)
+			errs = append(errs, audienceError(path, label, "unknown", err.Error()))
 		}
 	}
 	return errs
@@ -81,17 +83,27 @@ func (a *audience) readsFile(r sops.Recipient, readers []string) bool {
 	return false
 }
 
-// audienceError is the audience pass's error for the Recipient label of the
-// file at path, owned by the Hosts owners (none: unknown).
-func audienceError(path, label string, owners []string, unreferenced bool) error {
-	owner := "unknown"
-	if len(owners) > 0 {
-		owner = "Host " + strings.Join(owners, ", Host ")
+// ownerOf names the Hosts owners of a Recipient (none: unknown).
+func ownerOf(owners []string) string {
+	if len(owners) == 0 {
+		return "unknown"
 	}
-	why := "it is not a Recipient of a Host that references the file or of an Operator"
+	return "Host " + strings.Join(owners, ", Host ")
+}
+
+// notReaderReason is why a Recipient that is neither an Operator's nor a
+// reading Host's may not read a file no Host references (unreferenced) or
+// one some Hosts do.
+func notReaderReason(unreferenced bool) string {
 	if unreferenced {
-		why = "no Host references the file, so only Operators may read it"
+		return "no Host references the file, so only Operators may read it"
 	}
+	return "it is not a Recipient of a Host that references the file or of an Operator"
+}
+
+// audienceError is the audience pass's error for the Recipient label of the
+// file at path, owned by owner, that may not read it because of why.
+func audienceError(path, label, owner, why string) error {
 	return fmt.Errorf("`%s`: age recipient %s (owner: %s) may not read it: %s; "+
 		"planned retirement: drop it from the `.sops.yaml` rule and run `sops updatekeys %s`; "+
 		"trust lost: drop it, run `sops rotate -i %s` (new data key) and change every value. "+

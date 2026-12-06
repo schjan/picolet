@@ -25,9 +25,7 @@ func TestParseIdentitiesRecipients(t *testing.T) {
 func TestParseIdentitiesRejects(t *testing.T) {
 	t.Parallel()
 	key := testsops.IdentityFile(t, "srv-1")
-	_, secretPart, ok := strings.Cut(string(key), "AGE-SECRET-KEY-PQ-1")
-	require.True(t, ok)
-	secretPart = strings.TrimSpace(secretPart)
+	secretPart := strings.TrimPrefix(testsops.SecretKey(t, "srv-1"), "AGE-SECRET-KEY-PQ-1")
 
 	tests := []struct {
 		name     string
