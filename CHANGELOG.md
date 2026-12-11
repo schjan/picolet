@@ -157,7 +157,9 @@ kept as is.
   [#260](https://github.com/schjan/picolet/issues/260),
   [#266](https://github.com/schjan/picolet/issues/266),
   [#267](https://github.com/schjan/picolet/issues/267)).
-- `host.yml` `age_recipients:` (X25519 or hybrid post-quantum age keys) and
+- `host.yml` `age_recipients:` (hybrid post-quantum age keys only; legacy
+  X25519 keys, which age v1.4 deprecates, are refused, as are X25519
+  identities in `sops.age_identity_path`) and
   `.Host.AgeRecipients`; `validate` fails a `sops://` ref of a Host that is not
   a Recipient of the file
   ([#261](https://github.com/schjan/picolet/issues/261)). The reference Agent

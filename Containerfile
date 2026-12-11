@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27.3-trixie AS builder
+FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27.5-trixie AS builder
 
 WORKDIR /app
 

@@ -60,7 +60,7 @@ type HostConfig struct {
 	DeclaredBootstrap BootstrapFiles `yaml:"bootstrap"`
 
 	// AgeRecipients is age_recipients: parsed into canonical age recipients
-	// (X25519 or hybrid post-quantum), in file order; empty when the Host
+	// (hybrid post-quantum only), in file order; empty when the Host
 	// declares none. Set by LoadAll.
 	AgeRecipients []sops.Recipient `yaml:"-"`
 	// DeclaredAgeRecipients is age_recipients: as written, kept as a node so

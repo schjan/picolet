@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"filippo.io/age"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -31,7 +32,9 @@ func TestIsPublishedTestRecipient(t *testing.T) {
 	}
 	assert.Equal(t, 5, n, "the corpus recipients the test reads")
 
-	other, err := sops.ParseRecipient("age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p")
+	id, err := age.GenerateHybridIdentity()
+	require.NoError(t, err)
+	other, err := sops.ParseRecipient(id.Recipient().String())
 	require.NoError(t, err)
 	assert.False(t, sops.IsPublishedTestRecipient(other))
 }

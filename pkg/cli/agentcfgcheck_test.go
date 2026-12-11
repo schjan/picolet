@@ -31,18 +31,6 @@ func writeCheckConfig(t *testing.T, dir, body string) string {
 	return path
 }
 
-// secretKey is the AGE-SECRET-KEY line of the named TEST-ONLY identity.
-func secretKey(t *testing.T, name string) string {
-	t.Helper()
-	for line := range strings.Lines(string(testsops.IdentityFile(t, name))) {
-		if strings.HasPrefix(line, "AGE-SECRET-KEY-") {
-			return strings.TrimSpace(line)
-		}
-	}
-	t.Fatalf("identity %s holds no AGE-SECRET-KEY line", name)
-	return ""
-}
-
 func TestAgentConfigCheckPassesCleanConfig(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -114,16 +102,16 @@ func TestAgentConfigCheckNeverPrintsIdentityContent(t *testing.T) {
 	require.Error(t, runAgentConfigCheck(&out, cfg))
 	assert.Contains(t, out.String(), "sops.age_identity_path ("+identity+")")
 	assert.NotContains(t, out.String(), credentialContent)
-	assert.NotContains(t, out.String(), secretKey(t, "srv-1"))
+	assert.NotContains(t, out.String(), testsops.SecretKey(t, "srv-1"))
 }
 
-// A malformed AGE-SECRET-KEY line is reported without quoting it: age's own
+// A malformed AGE-SECRET-KEY-PQ-1 line is reported without quoting it: age's own
 // parse error would.
 func TestAgentConfigCheckNeverPrintsMalformedIdentity(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	identity := filepath.Join(dir, "age.key")
-	key := secretKey(t, "srv-1")
+	key := testsops.SecretKey(t, "srv-1")
 	truncated := key[:len(key)-8]
 	writeCheckFile(t, identity, truncated+"\n")
 	cfg := writeCheckConfig(t, dir, "sops:\n  age_identity_path: "+identity+"\n")
@@ -131,7 +119,7 @@ func TestAgentConfigCheckNeverPrintsMalformedIdentity(t *testing.T) {
 	var out bytes.Buffer
 	require.Error(t, runAgentConfigCheck(&out, cfg))
 	assert.Contains(t, out.String(), "sops.age_identity_path ("+identity+")")
-	assert.NotContains(t, out.String(), truncated[len("AGE-SECRET-KEY-1"):])
+	assert.NotContains(t, out.String(), truncated[len("AGE-SECRET-KEY-PQ-1"):])
 }
 
 // A credential file inside protonpass.session_dir is named twice.

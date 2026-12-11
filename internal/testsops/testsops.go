@@ -95,6 +95,24 @@ func IdentityFile(tb testing.TB, names ...string) []byte {
 	return data
 }
 
+// SecretKey returns the AGE-SECRET-KEY-PQ-1… line of the TEST-ONLY identity
+// called name.
+func SecretKey(tb testing.TB, name string) string {
+	tb.Helper()
+	for line := range strings.Lines(string(IdentityFile(tb, name))) {
+		if strings.HasPrefix(line, "AGE-SECRET-KEY-") {
+			return strings.TrimSpace(line)
+		}
+	}
+	tb.Fatalf("identity %s holds no AGE-SECRET-KEY line", name)
+	return ""
+}
+
+// LegacyX25519Recipient is a well-formed legacy X25519 recipient (the
+// corpus's srv-1 before it moved to a post-quantum key), which picolet
+// refuses everywhere.
+const LegacyX25519Recipient = "age1eed9cxu2y3xx2s3syz95sanhy3xuajtpmjsnz63skgwl9yvw0g5su77pfq"
+
 // Identities parses the TEST-ONLY identities called names into one set, as
 // an Agent's identity file holding several keys would be.
 func Identities(tb testing.TB, names ...string) *sops.Identities {
