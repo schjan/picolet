@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	gogithub "github.com/google/go-github/v88/github"
+	gogithub "github.com/google/go-github/v93/github"
 )
 
 const maxDescriptionLen = 140
@@ -25,11 +25,11 @@ func NewDeploymentReporter(client *Client, environment string) *DeploymentReport
 
 // CreateDeployment creates a GitHub deployment for the given SHA and sets its status to pending.
 func (r *DeploymentReporter) CreateDeployment(ctx context.Context, sha string) (int64, error) {
-	deployment, _, err := r.client.gh.Repositories.CreateDeployment(ctx, r.client.Owner, r.client.Repo, &gogithub.DeploymentRequest{
-		Ref:              &sha,
+	deployment, _, err := r.client.gh.Repositories.CreateDeployment(ctx, r.client.Owner, r.client.Repo, gogithub.DeploymentRequest{
+		Ref:              sha,
 		Environment:      &r.environment,
 		AutoMerge:        new(false),
-		RequiredContexts: &[]string{},
+		RequiredContexts: []string{},
 		Description:      new("picolet deployment"),
 	})
 	if err != nil {
@@ -64,8 +64,8 @@ func (r *DeploymentReporter) ReportError(ctx context.Context, deploymentID int64
 }
 
 func (r *DeploymentReporter) createStatus(ctx context.Context, deploymentID int64, state, description string) error {
-	_, _, err := r.client.gh.Repositories.CreateDeploymentStatus(ctx, r.client.Owner, r.client.Repo, deploymentID, &gogithub.DeploymentStatusRequest{
-		State:       &state,
+	_, _, err := r.client.gh.Repositories.CreateDeploymentStatus(ctx, r.client.Owner, r.client.Repo, deploymentID, gogithub.DeploymentStatusRequest{
+		State:       state,
 		Description: &description,
 	})
 	if err != nil {

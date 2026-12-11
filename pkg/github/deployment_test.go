@@ -52,6 +52,8 @@ func TestCreateDeployment(t *testing.T) {
 	assert.Equal(t, int64(42), id)
 	assert.Equal(t, "abc123", gotDeployReq["ref"])
 	assert.Equal(t, "test-host", gotDeployReq["environment"])
+	assert.Equal(t, false, gotDeployReq["auto_merge"])
+	assert.Equal(t, []any{}, gotDeployReq["required_contexts"])
 }
 
 func TestReportSuccess(t *testing.T) {
