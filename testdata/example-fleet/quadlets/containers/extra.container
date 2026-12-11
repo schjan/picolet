@@ -1,5 +1,5 @@
 [Container]
-Image=docker.io/library/alpine:3.24
+Image=docker.io/library/alpine:3.25
 Network=internal.network
 Exec=sleep infinity
 
