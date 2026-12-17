@@ -1,2 +1,2 @@
-FROM docker.io/library/alpine:3.23
+FROM docker.io/library/alpine:3.25
 CMD ["sleep", "infinity"]
