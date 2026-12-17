@@ -11,7 +11,7 @@ require (
 	github.com/coreos/go-systemd/v22 v22.8.0
 	github.com/eclipse/paho.golang v0.24.0
 	github.com/getsops/sops/v3 v3.13.3
-	github.com/go-git/go-git/v5 v5.19.4
+	github.com/go-git/go-git/v5 v5.19.5
 	github.com/godbus/dbus/v5 v5.2.4
 	github.com/google/go-github/v93 v93.0.0
 	github.com/moby/sys/mountinfo v0.8.0
