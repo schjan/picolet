@@ -19,7 +19,7 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/sebdah/goldie/v2 v2.8.0
 	github.com/stretchr/testify v1.12.1
-	github.com/urfave/cli/v3 v3.15.2
+	github.com/urfave/cli/v3 v3.16.0
 	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/sys v0.51.0
 	google.golang.org/grpc v1.86.0
