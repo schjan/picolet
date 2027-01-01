@@ -310,4 +310,4 @@ tool (
 // against runtime-spec v1.3.0.
 replace go.podman.io/storage => go.podman.io/storage v1.62.1-0.20260507172113-abe824d0032c
 
-replace github.com/opencontainers/runtime-spec => github.com/opencontainers/runtime-spec v1.2.1
+replace github.com/opencontainers/runtime-spec => github.com/opencontainers/runtime-spec v1.3.0
